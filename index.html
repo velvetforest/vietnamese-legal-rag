@@ -50,8 +50,9 @@
   .zone.prev { left: 0; } .zone.next { right: 0; }
 
   .controls { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
-  .nav { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink); background: var(--btn); color: var(--ink);
-         font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .nav { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ink); background: var(--btn); color: var(--ink);
+         padding: 0; cursor: pointer; display: grid; place-items: center; }
+  .nav svg { width: 16px; height: 16px; }
   .nav:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
   .nav:disabled { opacity: .3; cursor: default; }
   .counter { min-width: 72px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -90,9 +91,9 @@
     <div class="progress" id="progress"></div>
   </div>
   <div class="controls">
-    <button class="nav" id="prev" aria-label="Slide trước">&#8249;</button>
+    <button class="nav" id="prev" aria-label="Slide trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
     <span class="counter" id="counter" aria-live="polite">1 / 45</span>
-    <button class="nav" id="next" aria-label="Slide sau">&#8250;</button>
+    <button class="nav" id="next" aria-label="Slide sau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
   <p class="hint">Mẹo: nhấn ← → hoặc vuốt ngang để chuyển slide.</p>
 </main>
