@@ -16,7 +16,6 @@ import re
 import subprocess
 import sys
 import time
-import unicodedata
 import zlib
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
@@ -30,6 +29,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.eval_retrieval import environment, percentile, validate_cases, validate_output  # noqa: E402
 from team1_data.retrieval.common import DEFAULT_LEGAL_STATUS, load_chunks, search_text  # noqa: E402
+from team1_data.retrieval.dedup import duplicate_key  # noqa: E402
 
 DEV_SET = ROOT / "team1_data/golden/golden_phase1.json"
 # Corpus chạy thật: 8 văn bản chính + 1.000 văn bản mở rộng (scripts/build_combined_corpus.py).
@@ -49,16 +49,16 @@ def unit_of(chunk_id: str) -> str:
     return chunk_id.rsplit("__", 1)[0]
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip().lower()
-
-
 def equivalence(chunks: Iterable[Mapping]) -> dict[str, str]:
-    """unit → đại diện: các Khoản trùng nguyên văn, cùng article_id và clause gộp về một."""
+    """unit → đại diện: các Khoản trùng nguyên văn, cùng article_id và clause gộp về một.
+
+    Cùng khóa với khử trùng ở retrieval (team1_data/retrieval/dedup.py); bộ đánh giá gộp mọi văn bản, còn
+    retrieval chỉ khử giữa hai phiên bản của cùng văn bản.
+    """
     groups: dict[tuple, list[str]] = {}
     for c in chunks:
         if c["chunk_index"] == 0:
-            groups.setdefault((c["article_id"], c["clause"], _norm(c["content"])), []).append(unit_of(c["chunk_id"]))
+            groups.setdefault(duplicate_key(c), []).append(unit_of(c["chunk_id"]))
     return {u: min(units) for units in groups.values() for u in units}
 
 

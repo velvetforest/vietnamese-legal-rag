@@ -9,6 +9,10 @@ Hai quy tắc, áp sau khi BM25 hoặc Hybrid RRF đã cho danh sách ứng viê
    ("khoản X Điều Y") thì chunk đúng Điều đó nhân thêm `mentioned_article` (và `mentioned_clause` khi
    đúng Khoản). Dense không bắt được số hiệu nên thiếu quy tắc này Hybrid bỏ sót văn bản được hỏi đích danh.
 
+Sau khi xếp lại, `dedup` (team1_data/retrieval/dedup.py, cấu hình "priors.dedup") bỏ Khoản trùng nguyên văn giữa
+hai phiên bản của cùng văn bản (Luật 59/2020 và VBHN 67...), giữ bản hạng cao hơn và mọi chunk của văn bản được
+nêu trong câu hỏi; người gọi cắt top_k sau bước này nên ứng viên kế tiếp lấp chỗ.
+
 Hệ số chọn trên Dev Set (xem team1_data/docs_1/week13/tasks.md mục 8); cấu hình ở retrieval_v2.json "priors".
 """
 
@@ -19,6 +23,8 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
+
+from .dedup import DuplicateFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).with_name("retrieval_v2.json")
@@ -50,6 +56,7 @@ class RetrievalPriors:
         mentioned_document: float = 2.0,
         mentioned_article: float = 2.0,
         mentioned_clause: float = 2.0,
+        dedup: DuplicateFilter | None = None,
     ) -> None:
         for name, value in (("expanded_weight", expanded_weight), ("mentioned_document", mentioned_document),
                             ("mentioned_article", mentioned_article), ("mentioned_clause", mentioned_clause)):
@@ -60,6 +67,7 @@ class RetrievalPriors:
         self.mentioned_document = float(mentioned_document)
         self.mentioned_article = float(mentioned_article)
         self.mentioned_clause = float(mentioned_clause)
+        self.dedup = dedup
         self._by_number: dict[str, set[str]] = {}
         for document_id, number in document_numbers.items():
             key = number_key(number)
@@ -75,8 +83,13 @@ class RetrievalPriors:
         registry = json.loads((root / cfg.pop("expanded_registry")).read_text(encoding="utf-8"))
         cfg.pop("enabled", None)
         cfg.pop("evidence", None)
+        dedup_cfg = dict(cfg.pop("dedup", None) or {})
+        chunks = list(chunks)
+        dedup = None
+        if dedup_cfg.get("enabled", False):
+            dedup = DuplicateFilter.from_chunks(chunks, dedup_cfg.get("min_shared_clauses", 20))
         numbers = {c["document_id"]: c["document_number"] for c in chunks}
-        return cls(numbers, [m["document_id"] for m in registry], **cfg)
+        return cls(numbers, [m["document_id"] for m in registry], dedup=dedup, **cfg)
 
     def references(self, question: str) -> tuple[set[str], list[tuple[str, str, str]]]:
         """(văn bản được nêu, [(văn bản, article_id, khoản)]) suy ra từ câu hỏi."""
@@ -90,7 +103,7 @@ class RetrievalPriors:
         return documents, refs
 
     def rescore(self, question: str, rows: Sequence[Mapping]) -> list[dict]:
-        """Nhân điểm theo hai quy tắc rồi xếp lại (giữ thứ tự cũ khi bằng điểm), đánh lại rank từ 1."""
+        """Nhân điểm theo hai quy tắc, xếp lại (giữ thứ tự cũ khi bằng điểm), khử bản sao nếu bật, đánh lại rank từ 1."""
         documents, refs = self.references(question)
         scored = []
         for order, row in enumerate(rows):
@@ -104,9 +117,9 @@ class RetrievalPriors:
                         weight *= self.mentioned_clause
             scored.append((-float(row["score"]) * weight, order, row, float(row["score"]) * weight))
         scored.sort(key=lambda x: (x[0], x[1]))
-        out = []
-        for rank, (_, _, row, score) in enumerate(scored, start=1):
-            new = dict(row)
-            new.update(score=score, rank=rank)
-            out.append(new)
-        return out
+        ordered = [dict(row, score=score) for _, _, row, score in scored]
+        if self.dedup is not None:
+            ordered = self.dedup.apply(ordered, keep_documents=documents)
+        for rank, row in enumerate(ordered, start=1):
+            row["rank"] = rank
+        return ordered

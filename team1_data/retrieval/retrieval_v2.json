@@ -42,6 +42,10 @@
   "mentioned_document": 2.0,
   "mentioned_article": 2.0,
   "mentioned_clause": 2.0,
-  "evidence": "team1_data/docs_1/week13/tasks.md mục 8; evaluation/retrieval/runs/combined-corpus-priors-*"
+  "dedup": {
+   "enabled": true,
+   "min_shared_clauses": 20
+  },
+  "evidence": "team1_data/docs_1/week13/tasks.md mục 8, 10; evaluation/retrieval/runs/combined-corpus-priors-*, dedup-*"
  }
 }

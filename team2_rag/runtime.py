@@ -59,13 +59,16 @@ def _priors(env, chunks):
     """Ưu tiên của Team 1 (retrieval_v2.json "priors"): corpus chính hơn mở rộng, văn bản/Điều được nêu trong câu hỏi.
 
     RAG_RETRIEVAL_PRIORS=false tắt để so sánh; mặc định theo cấu hình Team 1.
+    RAG_RETRIEVAL_DEDUP=false/true tắt/bật riêng bước khử Khoản trùng giữa hai phiên bản văn bản ("priors.dedup").
     """
     import json as _json
     from team1_data.retrieval.priors import CONFIG, RetrievalPriors
-    default = "true" if _json.loads(CONFIG.read_text(encoding="utf-8")).get("priors", {}).get("enabled") else "false"
-    if not _flag(env, "RAG_RETRIEVAL_PRIORS", default):
+    cfg = _json.loads(CONFIG.read_text(encoding="utf-8")).get("priors", {})
+    if not _flag(env, "RAG_RETRIEVAL_PRIORS", "true" if cfg.get("enabled") else "false"):
         return None
-    return RetrievalPriors.from_chunks(chunks)
+    dedup = dict(cfg.get("dedup") or {})
+    dedup["enabled"] = _flag(env, "RAG_RETRIEVAL_DEDUP", "true" if dedup.get("enabled") else "false")
+    return RetrievalPriors.from_chunks(chunks, {**cfg, "dedup": dedup})
 
 
 def _build_bm25_only(env) -> Runtime:
@@ -79,8 +82,8 @@ def _build_bm25_only(env) -> Runtime:
     verifier = _verifier(env, llm)
     pipeline = RAGPipeline(bm25, llm, top_k=int(env.get("RAG_TOP_K", "10")), settings=settings, token_budget=budget,
                            strict_rerank=False, rerank_enabled=False, verifier=verifier)
-    log.info("rag_config retriever=bm25_only rerank=False top_k=%d verify_claims=%s priors=%s", pipeline.top_k,
-             verifier is not None, bm25.priors is not None)
+    log.info("rag_config retriever=bm25_only rerank=False top_k=%d verify_claims=%s priors=%s dedup=%s", pipeline.top_k,
+             verifier is not None, bm25.priors is not None, getattr(bm25.priors, "dedup", None) is not None)
     return Runtime(pipeline, _NoClient())
 
 
