@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VLRA · Báo cáo tổng kết</title>
-<meta name="description" content="Slides báo cáo tổng kết đồ án Vietnamese Legal RAG, Nhóm 10, kèm ghi chú cho người thuyết trình.">
+<meta name="description" content="Slides báo cáo tổng kết đồ án Vietnamese Legal RAG, Nhóm 10.">
 <style>
   @font-face { font-family: "Spectral"; src: url("fonts/Spectral-Light.ttf") format("truetype"); font-weight: 300; }
   @font-face { font-family: "Be Vietnam Pro"; src: url("fonts/BeVietnamPro-Regular.ttf") format("truetype"); font-weight: 400; }
@@ -42,10 +42,7 @@
   .menu a:hover, .menu a:focus-visible { background: var(--hair); outline: none; }
   .menu a span { color: var(--mute); font-size: 12px; white-space: nowrap; }
 
-  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px; align-items: start; padding: 20px 24px 16px; }
-  body.no-notes main { grid-template-columns: minmax(0, 1fr); }
-  body.no-notes .notes { display: none; }
-  .left { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 24px 12px; }
   .stage { position: relative; width: min(100%, calc((100vh - 210px) * 16 / 9)); aspect-ratio: 16 / 9;
            border-radius: 6px; overflow: hidden; box-shadow: var(--shadow); background: #fff; touch-action: pan-y; user-select: none; }
   .stage img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
@@ -62,37 +59,6 @@
   .hint { margin: 10px 0 0; font-size: 12.5px; color: var(--mute); text-align: center; }
   .progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width .2s ease; }
 
-  /* ---------- ghi chú cho người thuyết trình ---------- */
-  .notes { border: 1px solid var(--hair); border-radius: 14px; background: var(--btn); box-shadow: var(--shadow);
-           padding: 18px 20px; max-height: calc(100vh - 110px); overflow-y: auto; position: sticky; top: 16px; }
-  .sec { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
-  .who { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
-  .notes h2 { font-family: "Spectral", Georgia, serif; font-weight: 300; font-size: 22px; line-height: 1.25; margin: 10px 0 12px; }
-  .blk { margin-top: 14px; }
-  .blk h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); font-weight: 500;
-            display: flex; align-items: center; gap: 8px; }
-  .blk h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  .blk.terms h3::before { background: #6a9bcc; } .blk.qa h3::before { background: #788c5d; } .blk.tip h3::before { background: var(--mute); }
-  .say p { margin: 0 0 8px; font-size: 15px; line-height: 1.6; }
-  .say p::before { content: "“"; color: var(--accent); margin-right: 2px; }
-  .say p::after { content: "”"; color: var(--accent); margin-left: 1px; }
-  dl { margin: 0; } dt { font-weight: 500; font-size: 14px; margin-top: 8px; } dd { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--mute); }
-  .qa details { border-top: 1px solid var(--hair); padding: 8px 0; }
-  .qa summary { cursor: pointer; font-size: 14px; font-weight: 500; list-style: none; }
-  .qa summary::-webkit-details-marker { display: none; }
-  .qa summary::before { content: "+ "; color: var(--accent); font-weight: 600; }
-  .qa details[open] summary::before { content: "− "; }
-  .qa details p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--mute); }
-  .tip p { margin: 0; font-size: 13.5px; line-height: 1.55; padding: 10px 12px; border-radius: 10px; background: var(--hair); }
-  .toggle { font: inherit; font-size: 12px; opacity: .55; margin-top: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--hair); background: var(--btn);
-            color: var(--ink); cursor: pointer; }
-  .toggle:hover, .toggle:focus-visible, .toggle[aria-pressed="true"] { border-color: var(--ink); opacity: 1; }
-  .nav:focus-visible, .toggle:focus-visible, .dl:focus-visible, .qa summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  @media (max-width: 1100px) {
-    main { grid-template-columns: minmax(0, 1fr); }
-    .notes { position: static; max-height: none; }
-    .stage { width: 100%; }
-  }
   @media (max-width: 640px) {
     header { padding: 12px 16px; }
     .title { font-size: 17px; }
@@ -101,7 +67,7 @@
   }
 </style>
 </head>
-<body class="no-notes">
+<body>
 <header>
   <div class="title">Hệ thống trợ lý hỏi đáp pháp luật doanh nghiệp
     <small>Vietnamese Legal RAG · Báo cáo tổng kết đồ án · Nhóm 10 · 06.12.2026</small></div>
@@ -111,14 +77,13 @@
       <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <ul class="menu" id="dlmenu" role="menu" hidden>
-      <li role="none"><a role="menuitem" href="files/VLRA_Bao_cao_tong_ket.pdf" download>PDF <span>.pdf · 1,1 MB</span></a></li>
-      <li role="none"><a role="menuitem" href="files/VLRA_Bao_cao_tong_ket.pptx" download>PowerPoint <span>.pptx · 6 MB</span></a></li>
+      <li role="none"><a role="menuitem" href="files/VLRA_Bao_cao_tong_ket.pdf" download>PDF <span>.pdf · 1,9 MB</span></a></li>
+      <li role="none"><a role="menuitem" href="files/VLRA_Bao_cao_tong_ket.pptx" download>PowerPoint <span>.pptx · 6,6 MB</span></a></li>
     </ul>
   </div>
 </header>
 
 <main>
-  <div class="left">
   <div class="stage" id="stage">
     <img id="slide" src="slides/s-01.jpg" alt="Slide 1">
     <div class="zone prev" id="zprev" aria-hidden="true"></div>
@@ -131,12 +96,8 @@
     <button class="nav" id="next" aria-label="Slide sau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
   <p class="hint">Mẹo: nhấn ← → hoặc vuốt ngang để chuyển slide.</p>
-  <button class="toggle" id="toggle" aria-controls="notes" aria-pressed="false" title="Ghi chú cho người thuyết trình (phím N)">Ghi chú</button>
-  </div>
-  <aside class="notes" id="notes" aria-label="Ghi chú cho người thuyết trình" aria-live="polite"></aside>
 </main>
 
-<script src="notes.js"></script>
 <script>
   // Danh sách ảnh slide: slides/s-01.jpg … s-45.jpg
   const TOTAL = 45;
@@ -156,7 +117,6 @@
     prevBtn.disabled = cur === 1;
     nextBtn.disabled = cur === TOTAL;
     progress.style.width = `${(cur / TOTAL) * 100}%`;
-    renderNotes(cur);
     if (push) history.replaceState(null, "", `#${cur}`);
     // Tải trước slide kề bên để chuyển mượt
     [cur - 1, cur + 1].forEach(k => { if (k >= 1 && k <= TOTAL) new Image().src = src(k); });
@@ -170,7 +130,6 @@
 
   document.addEventListener("keydown", e => {
     if (e.target.closest && e.target.closest(".menuwrap")) return;
-    if (e.key === " " && e.target.closest && e.target.closest("summary, button")) return;
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(1); }
     else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
     else if (e.key === "Home") show(1);
@@ -194,35 +153,6 @@
   dlbtn.addEventListener("click", e => { e.stopPropagation(); setMenu(dlmenu.hidden); });
   document.addEventListener("click", e => { if (!dlmenu.contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
-
-  // Ghi chú thuyết trình (notes.js): nói gì, giải thích thuật ngữ, câu thầy có thể hỏi
-  const notesEl = document.getElementById("notes");
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function renderNotes(n) {
-    const d = (window.NOTES || [])[n - 1];
-    if (!d) { notesEl.innerHTML = ""; return; }
-    const sec = (window.SECTIONS || []).find(x => n >= x.from && n <= x.to);
-    let h = sec ? `<div class="sec">${esc(sec.name)}</div><div class="who">Người trình bày: ${esc(sec.who)}</div>` : "";
-    h += `<h2>${n}. ${esc(d.title)}</h2>`;
-    if (d.say) h += `<div class="blk say"><h3>Nói gì</h3>${d.say.map(x => `<p>${esc(x)}</p>`).join("")}</div>`;
-    if (d.terms) h += `<div class="blk terms"><h3>Giải thích dễ hiểu</h3><dl>${d.terms.map(([t, x]) => `<dt>${esc(t)}</dt><dd>${esc(x)}</dd>`).join("")}</dl></div>`;
-    if (d.qa) h += `<div class="blk qa"><h3>Nếu thầy hỏi</h3>${d.qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
-    if (d.tip) h += `<div class="blk tip"><h3>Mẹo trình bày</h3><p>${esc(d.tip)}</p></div>`;
-    notesEl.innerHTML = h;
-    notesEl.scrollTop = 0;
-  }
-  const toggle = document.getElementById("toggle");
-  function setNotes(on) {
-    document.body.classList.toggle("no-notes", !on);
-    toggle.textContent = on ? "Ẩn ghi chú" : "Ghi chú";
-    toggle.setAttribute("aria-pressed", String(on));
-  }
-  toggle.onclick = () => setNotes(document.body.classList.contains("no-notes"));
-  document.addEventListener("keydown", e => {
-    if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.metaKey && !e.altKey) setNotes(document.body.classList.contains("no-notes"));
-  });
-  // Mặc định chỉ hiện slide (để chiếu). Ghi chú chỉ hiện khi bấm nút/phím N, hoặc mở link có #<số>-notes.
-  setNotes(/notes/.test(location.hash));
 
   const start = parseInt(location.hash.slice(1), 10);
   show(Number.isFinite(start) ? start : 1, false);
