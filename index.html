@@ -84,9 +84,9 @@
   .qa details[open] summary::before { content: "− "; }
   .qa details p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--mute); }
   .tip p { margin: 0; font-size: 13.5px; line-height: 1.55; padding: 10px 12px; border-radius: 10px; background: var(--hair); }
-  .toggle { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--hair); background: var(--btn);
+  .toggle { font: inherit; font-size: 12px; opacity: .55; margin-top: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--hair); background: var(--btn);
             color: var(--ink); cursor: pointer; }
-  .toggle:hover { border-color: var(--ink); }
+  .toggle:hover, .toggle:focus-visible, .toggle[aria-pressed="true"] { border-color: var(--ink); opacity: 1; }
   .nav:focus-visible, .toggle:focus-visible, .dl:focus-visible, .qa summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 1100px) {
     main { grid-template-columns: minmax(0, 1fr); }
@@ -101,7 +101,7 @@
   }
 </style>
 </head>
-<body>
+<body class="no-notes">
 <header>
   <div class="title">Hệ thống trợ lý hỏi đáp pháp luật doanh nghiệp
     <small>Vietnamese Legal RAG · Báo cáo tổng kết đồ án · Nhóm 10 · 06.12.2026</small></div>
@@ -130,8 +130,8 @@
     <span class="counter" id="counter" aria-live="polite">1 / 45</span>
     <button class="nav" id="next" aria-label="Slide sau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
-  <p class="hint">Nhấn ← → hoặc vuốt ngang để chuyển slide · phím N hoặc nút bên dưới để ẩn/hiện ghi chú thuyết trình.</p>
-  <button class="toggle" id="toggle" aria-controls="notes" aria-pressed="true">Ẩn ghi chú</button>
+  <p class="hint">Mẹo: nhấn ← → hoặc vuốt ngang để chuyển slide.</p>
+  <button class="toggle" id="toggle" aria-controls="notes" aria-pressed="false" title="Ghi chú cho người thuyết trình (phím N)">Ghi chú</button>
   </div>
   <aside class="notes" id="notes" aria-label="Ghi chú cho người thuyết trình" aria-live="polite"></aside>
 </main>
@@ -214,16 +214,15 @@
   const toggle = document.getElementById("toggle");
   function setNotes(on) {
     document.body.classList.toggle("no-notes", !on);
-    toggle.textContent = on ? "Ẩn ghi chú" : "Hiện ghi chú";
+    toggle.textContent = on ? "Ẩn ghi chú" : "Ghi chú";
     toggle.setAttribute("aria-pressed", String(on));
-    try { localStorage.setItem("vlra-notes", on ? "1" : "0"); } catch (e) {}
   }
   toggle.onclick = () => setNotes(document.body.classList.contains("no-notes"));
   document.addEventListener("keydown", e => {
     if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.metaKey && !e.altKey) setNotes(document.body.classList.contains("no-notes"));
   });
-  let saved = null; try { saved = localStorage.getItem("vlra-notes"); } catch (e) {}
-  setNotes(saved !== "0");
+  // Mặc định chỉ hiện slide (để chiếu). Ghi chú chỉ hiện khi bấm nút/phím N, hoặc mở link có #<số>-notes.
+  setNotes(/notes/.test(location.hash));
 
   const start = parseInt(location.hash.slice(1), 10);
   show(Number.isFinite(start) ? start : 1, false);
