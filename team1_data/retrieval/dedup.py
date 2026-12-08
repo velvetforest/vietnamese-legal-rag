@@ -10,7 +10,10 @@ khoảng trắng, chữ thường), đúng luật mà bộ đánh giá dùng đ�
 Khoản (là phiên bản của nhau); các câu mẫu như "Chính phủ quy định chi tiết Điều này" trùng ngẫu nhiên giữa hai
 luật khác nhau vẫn là hai căn cứ khác nhau, không bị bỏ.
 
-Trong một nhóm bản sao giữ chunk hạng cao nhất (sau priors), bỏ các bản còn lại để ứng viên kế tiếp lấp chỗ.
+Trong một nhóm bản sao chỉ còn một chunk, đứng ở chỗ của bản hạng cao nhất (sau priors); các bản còn lại bị bỏ để
+ứng viên kế tiếp lấp chỗ. Chunk còn lại là bản của văn bản hợp nhất (số hiệu có "VBHN") nếu bản đó có trong danh
+sách ứng viên: văn bản hợp nhất đã gồm các lần sửa đổi nên là căn cứ nên trích. BM25 thường cho bản Luật 59 điểm
+cao hơn bản VBHN 67 một chút, nên nếu chỉ giữ bản hạng cao thì câu trả lời luôn trích Luật 59.
 Ngoại lệ: chunk của văn bản được nêu đích danh trong câu hỏi luôn được giữ (câu so sánh Luật 59 với VBHN 67
 cần cả hai). Xem team1_data/docs_1/week13/tasks.md mục 10.
 """
@@ -32,9 +35,15 @@ def duplicate_key(chunk: Mapping) -> tuple:
     return chunk["article_id"], chunk["clause"], normalize_content(chunk["content"])
 
 
+def is_consolidated(document_number: str) -> bool:
+    """Văn bản hợp nhất có số hiệu dạng "67/VBHN-VPQH", "7566/VBHN-BKHĐT"."""
+    return "VBHN" in document_number.upper()
+
+
 class DuplicateFilter:
-    def __init__(self, version_pairs: Iterable[tuple[str, str]]) -> None:
+    def __init__(self, version_pairs: Iterable[tuple[str, str]], consolidated: Iterable[str] = ()) -> None:
         self.pairs = frozenset(frozenset(p) for p in version_pairs)
+        self.consolidated = frozenset(consolidated)  # văn bản hợp nhất: được giữ thay bản sao của văn bản gốc
 
     @classmethod
     def from_chunks(cls, chunks: Iterable[Mapping], min_shared_clauses: int = 20) -> "DuplicateFilter":
@@ -42,30 +51,41 @@ class DuplicateFilter:
         if isinstance(min_shared_clauses, bool) or not isinstance(min_shared_clauses, int) or min_shared_clauses < 1:
             raise ValueError("min_shared_clauses must be a positive integer")
         groups: dict[tuple, set[str]] = {}
+        consolidated: set[str] = set()
         for c in chunks:
             groups.setdefault(duplicate_key(c), set()).add(c["document_id"])
+            if is_consolidated(c.get("document_number", "")):
+                consolidated.add(c["document_id"])
         shared: Counter = Counter()
         for documents in groups.values():
             docs = sorted(documents)
             for i, a in enumerate(docs):
                 for b in docs[i + 1:]:
                     shared[(a, b)] += 1
-        return cls(p for p, n in shared.items() if n >= min_shared_clauses)
+        return cls((p for p, n in shared.items() if n >= min_shared_clauses), consolidated)
 
     def is_version_pair(self, a: str, b: str) -> bool:
         return frozenset((a, b)) in self.pairs
 
     def apply(self, rows: Sequence[Mapping], keep_documents: Iterable[str] = ()) -> list[Mapping]:
-        """Bỏ bản sao hạng thấp hơn, giữ nguyên thứ tự; không đánh lại rank (người gọi làm)."""
+        """Mỗi nhóm bản sao còn một chunk ở chỗ bản hạng cao nhất, ưu tiên bản hợp nhất; không đánh lại rank.
+
+        Khi bản hợp nhất thay bản gốc, nó nhận điểm của chỗ đó để danh sách vẫn giảm dần theo điểm.
+        """
         keep = set(keep_documents)
         kept: list[Mapping] = []
-        seen: dict[tuple, list[str]] = {}  # khóa → văn bản đã giữ
+        seen: dict[tuple, list[int]] = {}  # khóa → vị trí trong `kept`
         for row in rows:
             key = duplicate_key(row)
-            documents = seen.setdefault(key, [])
+            slots = seen.setdefault(key, [])
             doc = row["document_id"]
-            if doc not in keep and any(self.is_version_pair(doc, d) for d in documents):
-                continue
-            documents.append(doc)
+            if doc not in keep:
+                hit = next((i for i in slots if self.is_version_pair(doc, kept[i]["document_id"])), None)
+                if hit is not None:
+                    prev = kept[hit]["document_id"]
+                    if doc in self.consolidated and prev not in self.consolidated and prev not in keep:
+                        kept[hit] = dict(row, score=kept[hit]["score"])
+                    continue
+            slots.append(len(kept))
             kept.append(row)
         return kept

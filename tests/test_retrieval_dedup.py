@@ -49,14 +49,29 @@ class DuplicateFilterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             DuplicateFilter.from_chunks(corpus(), 0)
 
-    def test_drops_lower_ranked_copy_and_backfills(self):
+    def test_consolidated_documents_come_from_document_number(self):
+        f = DuplicateFilter.from_chunks(corpus(), 3)
+        self.assertEqual(f.consolidated, {"vbhn-67"})
+
+    def test_original_is_kept_when_consolidated_copy_is_not_a_candidate(self):
+        rows = [row("luat-59__dieu-82__k1__0", 0.9), row("luat-59__dieu-82__k2__0", 0.8)]
+        out = priors().rescore("Giám đốc?", rows)
+        self.assertEqual([r["chunk_id"] for r in out], ["luat-59__dieu-82__k1__0", "luat-59__dieu-82__k2__0"])
+
+    def test_named_original_is_not_replaced_by_consolidated_copy(self):
+        rows = [row("luat-59__dieu-82__k1__0", 0.9), row("vbhn-67__dieu-82__k1__0", 0.8)]
+        out = priors().rescore("khoản 1 Điều 82 Luật 59/2020/QH14 quy định gì?", rows)
+        self.assertEqual([r["chunk_id"] for r in out], ["luat-59__dieu-82__k1__0"])
+
+    def test_keeps_one_copy_per_group_and_backfills(self):
         rows = [row("luat-59__dieu-82__k1__0", 0.9), row("vbhn-67__dieu-82__k1__0", 0.8),
                 row("vbhn-67__dieu-82__k2__0", 0.7), row("luat-59__dieu-82__k2__0", 0.6),
                 row("vbhn-67__dieu-82__k3__0", 0.5)]
         out = priors().rescore("Giám đốc có quyền gì?", rows)[:3]
         self.assertEqual([r["chunk_id"] for r in out],
-                         ["luat-59__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0", "vbhn-67__dieu-82__k3__0"])
+                         ["vbhn-67__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0", "vbhn-67__dieu-82__k3__0"])
         self.assertEqual([r["rank"] for r in out], [1, 2, 3])
+        self.assertEqual([r["score"] for r in out], [0.9, 0.7, 0.5])  # bản VBHN nhận điểm của chỗ bản Luật 59
         self.assertEqual(len(priors(dedup=False).rescore("Giám đốc có quyền gì?", rows)), 5)
 
     def test_boilerplate_shared_by_unrelated_laws_is_kept(self):
@@ -79,12 +94,12 @@ class DuplicateFilterTest(unittest.TestCase):
                 return [dict(row(c, 1.0 / (i + 1)), rank=i + 1) for i, c in enumerate(ids)]
 
         top = HybridRetriever(Branch(), Branch(), priors=priors()).retrieve("Giám đốc?", top_k=2)["results"]
-        self.assertEqual([r["chunk_id"] for r in top], ["luat-59__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0"])
+        self.assertEqual([r["chunk_id"] for r in top], ["vbhn-67__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0"])
         bm25 = BM25Retriever.__new__(BM25Retriever)
         bm25._search = Branch()._search
         bm25.priors = priors()
         top = bm25.retrieve("Giám đốc?", top_k=2)["results"]
-        self.assertEqual([r["chunk_id"] for r in top], ["luat-59__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0"])
+        self.assertEqual([r["chunk_id"] for r in top], ["vbhn-67__dieu-82__k1__0", "vbhn-67__dieu-82__k2__0"])
 
     def test_config_builds_filter_from_real_corpus_settings(self):
         rp = RetrievalPriors.from_chunks(corpus(), {"expanded_registry": "data/doanh-nghiep-mo-rong/registry/documents.json",

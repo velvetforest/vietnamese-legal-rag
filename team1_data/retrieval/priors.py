@@ -10,8 +10,8 @@ Hai quy tắc, áp sau khi BM25 hoặc Hybrid RRF đã cho danh sách ứng viê
    đúng Khoản). Dense không bắt được số hiệu nên thiếu quy tắc này Hybrid bỏ sót văn bản được hỏi đích danh.
 
 Sau khi xếp lại, `dedup` (team1_data/retrieval/dedup.py, cấu hình "priors.dedup") bỏ Khoản trùng nguyên văn giữa
-hai phiên bản của cùng văn bản (Luật 59/2020 và VBHN 67...), giữ bản hạng cao hơn và mọi chunk của văn bản được
-nêu trong câu hỏi; người gọi cắt top_k sau bước này nên ứng viên kế tiếp lấp chỗ.
+hai phiên bản của cùng văn bản (Luật 59/2020 và VBHN 67...): mỗi nhóm còn một chunk ở chỗ bản hạng cao nhất, ưu tiên
+bản hợp nhất (VBHN), và giữ mọi chunk của văn bản được nêu trong câu hỏi; người gọi cắt top_k sau bước này nên ứng viên kế tiếp lấp chỗ.
 
 Hệ số chọn trên Dev Set (xem team1_data/docs_1/week13/tasks.md mục 8); cấu hình ở retrieval_v2.json "priors".
 """
